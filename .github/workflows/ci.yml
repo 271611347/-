@@ -71,6 +71,15 @@ jobs:
           ./tool/build-windows.ps1 -Architecture $architecture -BuildConfig config/build.community.json
           . ./tool/windows-architecture.ps1
           Assert-AsterLinkWindowsArchitecture -RuntimePath "build/windows/$architecture/runner/Release" -Architecture $architecture
+      - name: Upload Windows build
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: build/windows/x64/runner/Release
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Test account and playback compatibility with the ARM64 SDK
         if: matrix.target == 'windows-arm64'
         run: flutter test --no-pub --concurrency=4 test/account_cookie_test.dart test/account_identity_test.dart test/floating_playback_test.dart test/playback_features_test.dart test/download_playback_test.dart
