@@ -111,7 +111,33 @@ class BaiduConnector extends CloudConnector {
 
   // The Android API accepts the existing BDUSS/STOKEN cookie. Its CSRF token
   // is MD5(BDUSS), not the token returned to browser clients.
-  String _appToken(String ck) {
+  static final Map<String, ({String value, DateTime at})> _bdstokenCache = {};
+
+  /// 真实 bdstoken。原实现返回 md5(BDUSS) 假值，是风控的显著特征。
+  Future<String> _appToken(String ck) async {
+    final now = DateTime.now();
+    final hit = _bdstokenCache[ck];
+    if (hit != null && now.difference(hit.at).inMinutes < 25 && hit.value.isNotEmpty) {
+      return hit.value;
+    }
+    try {
+      final r = await http.get(
+        query('https://pan.baidu.com/api/gettemplatevariable', {
+          'clienttype': 0,
+          'app_id': defaultAppId,
+          'web': 1,
+          'fields': '["bdstoken","token","uk","isdocuser","servertime"]',
+        }),
+        {'Cookie': ck, 'User-Agent': webUa},
+      );
+      final v = r.obj('result').str('bdstoken');
+      if (v.isNotEmpty) {
+        _bdstokenCache[ck] = (value: v, at: now);
+        return v;
+      }
+    } catch (_) {
+      RequestScope.checkpoint();
+    }
     final bduss = LoginCredentials.cookiePairs(ck)['BDUSS'] ?? '';
     return bduss.isEmpty ? '' : md5.convert(utf8.encode(bduss)).toString();
   }
@@ -122,7 +148,7 @@ class BaiduConnector extends CloudConnector {
   ]) async {
     await _client.prepare();
     RequestScope.checkpoint();
-    final token = _appToken(ck);
+    final token = await _appToken(ck);
     return {
       'app_id': id,
       'clienttype': 1,
