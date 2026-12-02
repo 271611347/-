@@ -73,14 +73,18 @@ class _PreviewRequest {
     };
   }
 
+  /// 纯网页身份（实测 clienttype=0 + fsids 即可拿到直链，无需 App 伪装）
   Map<String, Object?> get base => {
-    ...parameters,
     'app_id': appId,
-    'clienttype': 1,
-    'version': _version,
-    'channel': '',
-    'bdstoken': md5.convert(utf8.encode(bduss)).toString(),
+    'clienttype': 0,
+    'channel': 'chunlei',
+    'web': 1,
+    'bdstoken': _realBdstoken.isNotEmpty
+        ? _realBdstoken
+        : md5.convert(utf8.encode(bduss)).toString(),
   };
+
+  String _realBdstoken = '';
 
   static String sortedForm(Map<String, Object?> data) {
     final keys = data.keys.toList()..sort();
@@ -167,6 +171,24 @@ class _PreviewRequest {
           !RegExp(r'[\x00-\x1f\x7f]').hasMatch(path),
       '百度文件标识无效',
     );
+    try {
+      final tv = await request(
+        'https://pan.baidu.com/api/gettemplatevariable',
+        query: {
+          'clienttype': 0,
+          'app_id': appId,
+          'web': 1,
+          'fields': '["bdstoken","token","uk","isdocuser","servertime"]',
+        },
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+            '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      );
+      final t = tv.obj('result').str('bdstoken');
+      if (t.isNotEmpty) _realBdstoken = t;
+    } catch (_) {
+      RequestScope.checkpoint();
+    }
+
     if (path.startsWith('/')) {
       var vip = '';
       try {
@@ -182,16 +204,7 @@ class _PreviewRequest {
       } catch (_) {
         RequestScope.checkpoint();
       }
-      try {
-        return BaiduResolvedLink(
-          url: await locate(await preview(vip)),
-          preview: true,
-        );
-      } on AccountLoginRequired {
-        rethrow;
-      } catch (_) {
-        RequestScope.checkpoint();
-      }
+      // SAPI 伪登录已移除：用网页身份直接走 filemetas 即可，无需伪造 App 会话
       try {
         return BaiduResolvedLink(
           url: await locate({if (vip.isNotEmpty) 'vip': vip}),
