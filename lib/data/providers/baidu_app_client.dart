@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import '../../core/json.dart';
-import '../../domain/models.dart';
 import '../state_store.dart';
 
 /// One installation identity is shared by SAPI, preview and ordinary requests.
