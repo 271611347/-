@@ -73,19 +73,13 @@ class _PreviewRequest {
     };
   }
 
-  /// 真实 bdstoken（网页端 gettemplatevariable 取得）。
-  /// 原实现用 md5(BDUSS) 冒充，是百度判定身份异常的主要依据之一。
-  String _realBdstoken = '';
-
   Map<String, Object?> get base => {
     ...parameters,
     'app_id': appId,
     'clienttype': 1,
     'version': _version,
     'channel': '',
-    'bdstoken': _realBdstoken.isNotEmpty
-        ? _realBdstoken
-        : md5.convert(utf8.encode(bduss)).toString(),
+    'bdstoken': md5.convert(utf8.encode(bduss)).toString(),
   };
 
   static String sortedForm(Map<String, Object?> data) {
@@ -173,25 +167,6 @@ class _PreviewRequest {
           !RegExp(r'[\x00-\x1f\x7f]').hasMatch(path),
       '百度文件标识无效',
     );
-    // 预取真实 bdstoken（仅是取值来源修正，不改动 App 协议的其余部分）
-    try {
-      final tv = await request(
-        'https://pan.baidu.com/api/gettemplatevariable',
-        query: {
-          'clienttype': 0,
-          'app_id': appId,
-          'web': 1,
-          'fields': '["bdstoken","token","uk","isdocuser","servertime"]',
-        },
-        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-            '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      );
-      final t = tv.obj('result').str('bdstoken');
-      if (t.isNotEmpty) _realBdstoken = t;
-    } catch (_) {
-      RequestScope.checkpoint();
-    }
-
     if (path.startsWith('/')) {
       var vip = '';
       try {
