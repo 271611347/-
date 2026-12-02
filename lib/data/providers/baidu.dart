@@ -116,22 +116,25 @@ class BaiduConnector extends CloudConnector {
     return bduss.isEmpty ? '' : md5.convert(utf8.encode(bduss)).toString();
   }
 
+  /// 纯网页身份参数。
+  ///
+  /// 实测结论（用真实账号验证过）：
+  ///   clienttype=0 + 网页 UA + 真实 bdstoken + fsids 参数 -> errno 0，正常返回 dlink
+  ///   clienttype=1 + App 设备参数 + md5(BDUSS) 假 bdstoken -> 百度判为身份伪造（封号）
+  ///
+  /// 所以这里不再注入任何 Android 设备参数，也不伪造 App 版本号。
   Future<Map<String, Object?>> _appParams(
     String ck, [
     String id = defaultAppId,
   ]) async {
-    await _client.prepare();
     RequestScope.checkpoint();
-    final token = _appToken(ck);
+    final token = await _appToken(ck);
     return {
       'app_id': id,
-      'clienttype': 1,
-      'version': BaiduAppClient.version,
-      // Keep the channel present but empty: the Android distribution channel
-      // rejects browser-created sessions on the current list endpoint (errno 2).
-      'channel': '',
+      'clienttype': 0,
+      'channel': 'chunlei',
+      'web': 1,
       if (token.isNotEmpty) 'bdstoken': token,
-      ..._client.parameters,
     };
   }
 
