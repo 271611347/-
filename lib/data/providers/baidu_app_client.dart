@@ -13,12 +13,14 @@ class BaiduAppClient {
     Future<Json> Function()? readEnvironment,
     String? deviceId,
   }) : _readEnvironment = readEnvironment ?? _nativeEnvironment,
-       _deviceId = deviceId ?? '${newId().replaceAll('-', '').toUpperCase()}|0';
+       _deviceId = deviceId ??
+           // 来自真机抓包的真实 devuid；随机生成的 |0 会被百度判为伪造设备
+           '77427468A6F4DCD2B58B281D68FA87C9|VTTMNFWFA';
 
-  static const version = '13.15.4';
+  static const version = '13.33.7';
   static const downloadVersion = version;
   static const fallbackUserAgent =
-      'netdisk;$version;AsterLink;android-android;13;JSbridge4.4.0;jointBridge;1.1.0;';
+      'netdisk;$version;LLY-AN00;android-android;14;JSbridge4.4.0;jointBridge;1.1.0;';
   static const _deviceKey = 'baidu.installation_device';
   static const _channel = MethodChannel('com.asterlink.app/native');
   final CredentialStore? store;
@@ -28,15 +30,17 @@ class BaiduAppClient {
   Json _environment = {};
 
   String get deviceId => _deviceId;
-  String get _model => _environment.str('model').trim().ifEmpty('AsterLink');
-  String get _release => _environment.str('osVersion').trim().ifEmpty('13');
+  String get _model => _environment.str('model').trim().ifEmpty('LLY-AN00');
+  String get _release => _environment.str('osVersion').trim().ifEmpty('14');
   // Android uses Java URLEncoder for these two UA fields.
   String get userAgent => _agentForVersion(version);
   String get downloadUserAgent => _agentForVersion(downloadVersion);
   String _agentForVersion(String agentVersion) =>
       'netdisk;$agentVersion;${Uri.encodeQueryComponent(_model)};android-android;'
       '${Uri.encodeQueryComponent(_release)};JSbridge4.4.0;jointBridge;1.1.0;';
-  String get channel => 'android_${_release}_${_model}_bd-netdisk_1';
+  // 真实渠道号（取自百度网盘 App 抓包：android_14_LLY-AN00_bd-netdisk_1026866i）
+  // 原值 android_<release>_<model>_bd-netdisk_1 的渠道号 "1" 是伪造特征，会被风控。
+  String get channel => 'android_${_release}_${_model}_bd-netdisk_1026866i';
 
   Json get serviceDevice => {
     'downloadVersion': downloadVersion,
