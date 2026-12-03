@@ -77,7 +77,7 @@ jobs:
         with:
           name: release-windows
           path: build/windows/x64/runner/Release
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: warn
 
       - name: Test account and playback compatibility with the ARM64 SDK
